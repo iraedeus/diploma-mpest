@@ -32,3 +32,39 @@
 \textbf{Результаты.} Одни селекторы оценивают смеси, другие~--- нет, поэтому результаты различаются. \texttt{ComponentCountResult} содержит число компонент, \texttt{StructureCandidate} добавляет к нему семейства, а в \texttt{FittedStructureCandidate} всегда есть оценённая смесь и значение критерия. Базовые классы параметризованы типом результата \texttt{ResultT}. Благодаря этому статический анализатор типов знает, что вернёт конкретный селектор, и после \texttt{CriterionStructureSelector} не нужно проверять наличие смеси.
 
 \textbf{Ошибки.} Если по заданной выборке выбрать структуру не удалось, выбрасывается исключение \texttt{StructureSelectionError}. Например, это происходит, когда не удалось оценить ни один вариант.
+
+\subsection{Перебор структур по критерию}
+\label{sec:selection-criterion}
+
+\texttt{CriterionStructureSelector} оценивает смесь для каждой допустимой структуры и выбирает структуру с наименьшим значением критерия (алгоритм~\ref{alg:criterion-search}). Критерий, инициализатор и алгоритм оценивания передаются как объекты, поэтому селектор не зависит от их выбора.
+
+\begin{algorithm}[H]
+    \caption{Перебор структур по критерию}\label{alg:criterion-search}
+    \KwIn{sample $x_1,\ldots,x_n$, set of families $F$, bounds $k_{\min}$ and $k_{\max}$, initializer, criterion, optional estimator and count selector}
+    \KwOut{structures ordered from best to worst}
+    $K \leftarrow \{k_{\min},\ldots,k_{\max}\}$\;
+    \lIf{the count selector is given}{$K \leftarrow \{\widehat{k}\}$, where $\widehat{k}$ is its result}
+    $R \leftarrow \varnothing$\;
+    \ForEach{$k \in K$ and each multiset $S$ of $k$ families from $F$}{
+        $\widehat\Psi \leftarrow$ mixture with families $S$ fitted to the sample\;
+        \lIf{the fit failed}{\textbf{continue}}
+        add $S$, $\widehat\Psi$ and the value of the criterion to $R$\;
+    }
+    \lIf{$R = \varnothing$}{\Return error}
+    \Return $R$ sorted by the criterion in ascending order\;
+\end{algorithm}
+
+\textbf{Критерии.} Кроме AIC и BIC~\eqref{eq:information-criteria} реализованы CAIC~\cite{Bozdogan1987} и ICL~\cite{Biernacki2000}:
+\begin{gather}
+    \mathrm{CAIC} = -2\ln L(\widehat{\Psi}) + p\,(\ln n + 1),\label{eq:caic}\\
+    \mathrm{ICL} = \mathrm{BIC} - 2\sum_{i=1}^{n}\sum_{j=1}^{k} z_{ij}\ln\gamma_{ij},\label{eq:icl}
+\end{gather}
+где $\gamma_{ij}$~--- апостериорные вероятности~\eqref{eq:responsibilities} для оценённой смеси. В исходном варианте ICL $z_{ij}=1$ для компоненты с наибольшей вероятностью~$\gamma_{ij}$ и $z_{ij}=0$ для остальных. Реализован и вариант с $z_{ij}=\gamma_{ij}$~\cite{McLachlanPeel2000}, в котором штраф за перекрытие компонент не меньше. Критерии вынесены в отдельный модуль \texttt{information\_criteria}, и их можно вычислить для любой оценённой смеси.
+
+\textbf{Структуры-кандидаты.} Семейства в наборе могут повторяться, а их порядок не важен: нормальная компонента с экспоненциальной и экспоненциальная с нормальной~--- одна и та же структура. Так каждая структура оценивается только один раз.
+
+\textbf{Двухэтапный выбор.} Число структур быстро растёт (подраздел~\ref{sec:structure-selection}). Чтобы сократить перебор, число компонент можно сначала найти другим селектором, а затем выбирать только семейства. Для пяти семейств и $\widehat{k}=3$ остаётся 35 структур вместо 251. Но ошибку первого этапа второй не исправит, поэтому по умолчанию выполняется полный перебор.
+
+\textbf{Оценивание.} Начальное приближение строит инициализатор из раздела~\ref{sec:initializers}, после чего его уточняет алгоритм оценивания, если он задан. Каждая структура получает свой источник случайности, и результат не зависит от порядка перебора. Структуры, для которых не удалось построить начальное приближение или вычислить критерий, пропускаются. Например, смесь только из экспоненциальных компонент не может описать выборку с отрицательными наблюдениями.
+
+\textbf{Ограничения.} Структуры с фиксированными параметрами не поддерживаются. Выбор структур с равномерными компонентами ненадёжен: у наблюдений вне границ такой компоненты нулевая апостериорная вероятность, поэтому EM может только сузить эти границы, но не расширить.
