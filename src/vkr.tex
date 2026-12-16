@@ -6,6 +6,17 @@
 
 \input{preamble.tex}
 
+% Псевдокод: подпись на русском, сам алгоритм на английском
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\SetAlgorithmName{Алгоритм}{алгоритм}{Список алгоритмов}
+\SetKwInput{KwIn}{Input}
+\SetKwInput{KwOut}{Output}
+\DontPrintSemicolon
+\SetAlgoInsideSkip{smallskip}
+\usepackage{etoolbox}
+\BeforeBeginEnvironment{algorithm}{\par\bigskip}
+\AfterEndEnvironment{algorithm}{\par\bigskip}
+
 \begin{document}
 \input{title.tex}
 \maketitle
