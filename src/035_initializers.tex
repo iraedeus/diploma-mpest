@@ -14,7 +14,7 @@
     \item \texttt{ClusterInitializer} делит выборку на кластеры и оценивает по ним компоненты (подраздел~\ref{sec:initializers-cluster});
     \item \texttt{MultiStartInitializer} несколько раз запускает другой инициализатор и выбирает смесь с наибольшим правдоподобием;
     \item \texttt{RefiningInitializer} улучшает результат другого инициализатора алгоритмом оценивания, например несколькими итерациями EM;
-    \item \texttt{MultiStartRefiningInitializer} объединяет два предыдущих.
+    \item \texttt{MultiStartRefiningInitializer} объединяет два предыдущих (подраздел~\ref{sec:initializers-multistart}).
 \end{itemize}
 
 Мультистарт и уточнение можно было встроить в сами алгоритмы оценивания, как в \texttt{scikit-learn}, где число запусков~--- параметр класса смеси. Тогда их пришлось бы повторить в EM, ECM и ECME. Отдельные классы работают с любым алгоритмом и любым инициализатором, в том числе пользовательским.
@@ -34,7 +34,13 @@
 \subsection{Инициализация по кластерам}
 \label{sec:initializers-cluster}
 
-\texttt{ClusterInitializer} делит выборку на $k$ групп (далее~--- кластеров) и по каждому кластеру оценивает одну компоненту (алгоритм~\ref{alg:cluster-initializer}). Разбиение, оценка компоненты и выбор соответствия между кластерами и семействами вынесены в отдельные классы, и каждый из них можно заменить независимо от остальных.
+\texttt{ClusterInitializer} делит выборку на $k$ групп (далее~--- кластеров) и по каждому кластеру оценивает одну компоненту (алгоритм~\ref{alg:cluster-initializer}). Разбиение, оценка компоненты и выбор соответствия между кластерами и семействами вынесены в отдельные классы (рисунок~\ref{fig:initializers-cluster}), и каждый из них можно заменить независимо от остальных.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{../figures/initializers-cluster.pdf}
+    \caption{Диаграмма классов инициализации по кластерам}\label{fig:initializers-cluster}
+\end{figure}
 
 \begin{algorithm}[H]
     \caption{Инициализация по кластерам}\label{alg:cluster-initializer}
@@ -44,7 +50,7 @@
     \lIf{some cluster is too small}{\Return error}
     \ForEach{pair of family $j$ and cluster $c$}{
         estimate the parameters $\widehat\theta_{jc}$ of family $j$ on cluster $c$\;
-        $\ell_{jc} \leftarrow \sum_{i\in C_c}\log f_j(x_i \mid \widehat\theta_{jc})$\;
+        $\ell_{jc} \leftarrow \sum_{i\in C_c}\ln f_j(x_i \mid \widehat\theta_{jc})$\;
         \lIf{the component is degenerate}{$\ell_{jc} \leftarrow -\infty$}
     }
     find the permutation $\sigma$ maximizing $\sum_{j=1}^{k}\ell_{j\sigma(j)}$\;
@@ -65,7 +71,7 @@
 
 \textcolor{red}{\textbf{TODO: обновить список семейств, когда в ядре появятся новые.}}
 
-\textbf{Выбор соответствия.} В разнородной смеси важно, какому семейству достанется кластер: например, экспоненциальная компонента не может описать отрицательные наблюдения. Назначать кластеры по порядку, как в \texttt{pomegranate}, ненадёжно, а перебирать все $k!$ перестановок долго. Сумма в строке~7 алгоритма складывается из независимых слагаемых, поэтому поиск перестановки~--- это задача о назначениях~\cite{Kuhn1955}. Точное решение даёт функция \texttt{linear\_sum\_assignment} из SciPy. Компоненты одного семейства затем упорядочиваются по среднему значению кластера, чтобы их номера не зависели от порядка кластеров.
+\textbf{Выбор соответствия.} В разнородной смеси важно, какому семейству достанется кластер: например, экспоненциальная компонента не может описать отрицательные наблюдения. Назначать кластеры по порядку, как в \texttt{pomegranate}, ненадёжно, а перебирать все $k!$ перестановок долго. Сумма в строке~7 алгоритма складывается из независимых слагаемых, поэтому поиск перестановки~--- это задача о назначениях~\cite{Kuhn1955}. В классе \texttt{HungarianMatcher} её точно решает функция \texttt{linear\_sum\_assignment} из SciPy. Если порядок кластеров известен заранее, например у квантилей, можно назначить их по порядку с помощью \texttt{IdentityMatcher}. Компоненты одного семейства \texttt{HungarianMatcher} упорядочивает по среднему значению кластера, чтобы их номера не зависели от порядка кластеров.
 
 Если компоненты перекрываются, в кластер экспоненциальной компоненты могут попасть отрицательные наблюдения, и допустимой перестановки не найдётся. Тогда выполняется повторный поиск (relaxed mode в строке~8), в котором $\ell_{jc}$ вычисляется только по наблюдениям, которые семейство может описать. Это эвристика: пары сравниваются по разному числу наблюдений. Если не помог и он, выбрасывается ошибка.
 
@@ -76,3 +82,37 @@
     \item ширина компоненты больше границы~$c\,s$ из условия~\eqref{eq:width-bound}.
 \end{itemize}
 Если нарушено первое условие, отклоняется всё разбиение, а если второе или третье~--- только пара. Граница ширины та же, что и на M-шаге, поэтому при одинаковом~$c$ алгоритм оценивания получает допустимую смесь.
+
+\subsection{Мультистарт и уточнение}
+\label{sec:initializers-multistart}
+
+Мультистарт снижает зависимость от одного неудачного начального приближения (подраздел~\ref{sec:initialization}). Приближения можно сравнивать сразу после построения (\texttt{MultiStartInitializer}) или после уточнения каждого из них алгоритмом оценивания (\texttt{MultiStartRefiningInitializer}, алгоритм~\ref{alg:multistart}). Если уточнение~--- это несколько итераций EM, получается схема em-EM~\cite{Biernacki2003}: лучшую смесь пользователь затем передаёт алгоритму оценивания, который доводит её до сходимости.
+
+\begin{algorithm}[H]
+    \caption{Мультистарт с уточнением}\label{alg:multistart}
+    \KwIn{sample $x_1,\ldots,x_n$, component families $1,\ldots,k$, number of runs $r$, nested initializer, estimator}
+    \KwOut{initial approximation $\Psi^{(0)}$}
+    $\ell^{*} \leftarrow -\infty$\;
+    \For{$t \leftarrow 1$ \KwTo $r$}{
+        $\Psi \leftarrow$ mixture built by the nested initializer\;
+        $\Psi \leftarrow$ mixture refined by the estimator from $\Psi$\;
+        \lIf{the run failed}{\textbf{continue}}
+        \If{$\ln L(\Psi \mid x_1,\ldots,x_n) > \ell^{*}$}{
+            $\ell^{*} \leftarrow \ln L(\Psi \mid x_1,\ldots,x_n)$, \quad $\Psi^{(0)} \leftarrow \Psi$\;
+        }
+    }
+    \lIf{all runs failed}{\Return error}
+    \Return $\Psi^{(0)}$\;
+\end{algorithm}
+
+\textbf{Порядок действий.} Можно было бы уточнять только лучшее из построенных приближений, это в $r$ раз меньше запусков EM. Но наибольшее правдоподобие до уточнения не гарантирует наибольшего после него. На рисунке~\ref{fig:initializers-runs} показан такой случай для смеси шести нормальных компонент: до уточнения лучшим был шестой запуск, а после него~--- восьмой. Поэтому \texttt{MultiStartRefiningInitializer} уточняет все приближения. Обратный порядок тоже доступен: для этого \texttt{MultiStartInitializer} передаётся в \texttt{RefiningInitializer}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../figures/initializers-runs.pdf}
+    \caption{Логарифм правдоподобия десяти запусков до и после уточнения (900 наблюдений, случайные центры)}\label{fig:initializers-runs}
+\end{figure}
+
+\textbf{Неудачные запуски.} Запуск пропускается, если не удалось построить начальное приближение или при уточнении была удалена компонента. О числе пропущенных запусков сообщает предупреждение.
+
+\textbf{Настройки алгоритма.} Группы параметров ECM и ECME задаются по номерам компонент, а семейства компонент становятся известны только при вызове \texttt{initialize}. Поэтому настройки можно передать в виде функции от списка семейств. Тогда один инициализатор подходит для смесей разной структуры, что нужно при переборе структур (раздел~\ref{sec:selection}).
