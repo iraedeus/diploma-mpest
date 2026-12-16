@@ -153,3 +153,39 @@ EM, ECM и ECME улучшают заданную смесь, поэтому и�
 \textbf{Проверка гипотез.} Смеси из $k$ и $k+1$ компонент можно сравнить по отношению правдоподобий. Стандартное распределение хи-квадрат для этой статистики в случае смесей неприменимо, поэтому её распределение находят параметрическим бутстрепом~\cite{McLachlan1987}. Для этого смеси приходится оценивать заново на каждой сгенерированной выборке.
 
 Существуют и методы, которые подбирают число компонент в ходе самого оценивания: по длине сообщения~\cite{FigueiredoJain2002}, жадным добавлением компонент~\cite{Verbeek2003} или байесовским сэмплированием~\cite{RichardsonGreen1997}. В работе они не используются.
+
+\subsection{Инструменты}
+\label{sec:software}
+
+Большинство из 27 рассмотренных инструментов рассчитано на смеси одного семейства, чаще всего нормального. В таблице~\ref{tab:tools} сопоставлены восемь инструментов, которые представляют разные подходы: \texttt{scikit-learn}, \texttt{mclust}\footnote{\texttt{mclust} (дата обращения: 16.12.2026). \url{https://cran.r-project.org/package=mclust}}, \texttt{mixtools}~\cite{Benaglia2009}, \texttt{mixR}~\cite{Yu2022}, \texttt{flexmix}~\cite{GrunLeisch2008}, \texttt{pomegranate}\footnote{\texttt{pomegranate} (дата обращения: 16.12.2026). \url{https://github.com/jmschrei/pomegranate}}, \texttt{mixem}\footnote{\texttt{mixem} (дата обращения: 16.12.2026). \url{https://github.com/sseemayer/mixem}} и \texttt{brms}\footnote{\texttt{brms} (дата обращения: 16.12.2026). \url{https://cran.r-project.org/package=brms}}. Возможности проверены по исходному коду для одномерных непрерывных данных, поэтому отдельные оценки уточнены по сравнению с подробным обзором.
+
+\begin{table}[!ht]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \caption{Возможности инструментов для одномерных непрерывных смесей}\label{tab:tools}
+    \begin{tabularx}{\textwidth}{@{}l*{4}{>{\centering\arraybackslash}X}>{\centering\arraybackslash}p{0.13\textwidth}>{\centering\arraybackslash}X@{}}
+        \toprule
+        \textbf{Инструмент} & \textbf{Разно\-родные смеси} & \textbf{Семей\-ства на полуоси} & \textbf{Старт по выборке} & \textbf{Мульти\-старт} & \textbf{Метод} & \textbf{Выбор числа компонент}\\
+        \midrule
+        \texttt{scikit-learn} & --- & --- & $+$ & $+$ & EM & $+$\\
+        \texttt{mclust} & --- & --- & $+$ & --- & EM & $+$\\
+        \texttt{mixtools} & --- & $+$ & $+$ & --- & EM, ECM & $+$\\
+        \texttt{mixR} & --- & $+$ & $+$ & --- & EM & $+$\\
+        \texttt{flexmix} & --- & $+$ & --- & $+$ & EM & $+$\\
+        \texttt{pomegranate} & $+$ & $+$ & $+$ & --- & EM & ---\\
+        \texttt{mixem} & $+$ & $+$ & --- & --- & EM & ---\\
+        \texttt{brms} & $+$ & $+$ & --- & --- & MCMC & $+$\\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Разнородные смеси, кроме \texttt{pysatl-mpest}, оценивают только три инструмента:
+\begin{itemize}
+    \item \texttt{pomegranate} строит старт методом $k$-средних, но назначает кластеры семействам по порядку, не проверяя, подходят ли они друг другу. Средств выбора структуры нет;
+    \item \texttt{mixem} требует задать начальные параметры вручную и тоже не выбирает структуру;
+    \item \texttt{brms} получает не одну оценку, а выборку из апостериорного распределения параметров методом Монте-Карло по цепям Маркова (MCMC). Модели сравниваются по качеству предсказания, набор моделей задаёт пользователь.
+\end{itemize}
+
+Таким образом, инструменты, которые выбирают число компонент, рассчитаны на однородные смеси. Исключение --- \texttt{brms}, но в нём нужно самостоятельно задать и оценить каждую модель. По каталогу ни один из 27 инструментов не выбирает семейства компонент автоматически. Перебор семейств есть в \texttt{distfit}\footnote{\texttt{distfit} (дата обращения: 16.12.2026). \url{https://github.com/erdogant/distfit}}, но он подбирает одно распределение, а не смесь.
