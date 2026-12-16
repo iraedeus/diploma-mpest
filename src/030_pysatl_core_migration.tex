@@ -11,7 +11,7 @@
 
 Собственные классы распределений из библиотеки удалены. Компонентой смеси теперь служит распределение ядра, которое создаётся из параметрического семейства (листинг~\ref{lst:core-mixture}). Если часть параметров известна, их фиксируют методом \texttt{view}, и оцениваются только остальные.
 
-\begin{lstlisting}[language=Python, float=!ht, basicstyle=\small\ttfamily, commentstyle=\small\ttfamily, columns=fullflexible, keepspaces=true, caption={Создание смеси из распределений ядра}, label={lst:core-mixture}]
+\begin{lstlisting}[language=Python, basicstyle=\small\ttfamily, commentstyle=\small\ttfamily, columns=fullflexible, keepspaces=true, aboveskip=\bigskipamount, belowskip=\bigskipamount, caption={Создание смеси из распределений ядра}, label={lst:core-mixture}]
 normal = ParametricFamilyRegister.get(FamilyName.NORMAL)
 exponential = ParametricFamilyRegister.get(FamilyName.EXPONENTIAL)
 
@@ -24,7 +24,7 @@ mixture = MixtureModel([first, second], weights=[0.4, 0.6])
 
 \textbf{Выбор формул.} Для некоторых семейств максимум $Q$ находится по явной формуле. Раньше она выбиралась по классу распределения, но в ядре у всех компонент один класс, а у семейства может быть несколько параметризаций с разными формулами. Поэтому формулы хранятся в реестре \texttt{FamilyDispatch} и выбираются по паре <<семейство, параметризация>> (рисунок~\ref{fig:family-dispatch}). В M-шаге это делает его наследник \texttt{StrategyDispatch}. Если формулы для компоненты нет, $Q$ максимизируется численно, безградиентным оптимизатором. Благодаря этому библиотека оценивает смеси любых непрерывных семейств ядра без изменений в своём коде. При инициализации (раздел~\ref{sec:initializers}) компонент ещё нет, и формула выбирается по семейству.
 
-\begin{figure}[!ht]
+\begin{figure}[H]
     \centering
     \includegraphics[width=0.95\textwidth]{../figures/family-dispatch.pdf}
     \caption{Реестр формул \texttt{FamilyDispatch} и классы, которые его используют (серым выделены классы ядра)}\label{fig:family-dispatch}
