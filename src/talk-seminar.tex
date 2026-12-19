@@ -1,0 +1,495 @@
+% !TEX TS-program = xelatex
+% !TeX spellcheck = ru_RU
+% !TEX root = talk-seminar.tex
+
+% Отчётный семинар лаборатории, 19.12.2026, 6--8 минут.
+% Сборка: make TALK=talk-seminar talk-seminar.pdf
+
+\documentclass
+  [ russian
+  , aspectratio=1610
+  ] {beamer}
+
+\input{preamble.tex}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric}
+
+% Цифры и функции в формулах тем же шрифтом без засечек, что и текст
+\setmathrm{CMU Sans Serif}
+\AtBeginDocument{\SetSymbolFont{operators}{normal}{OT1}{cmss}{m}{n}\SetSymbolFont{legacymaths}{normal}{OT1}{cmss}{m}{n}}
+
+\makeatletter
+\input{pretitle.tex}
+\input{title.tex}
+
+\title[Библиотека pysatl-mpest]{\my@title@title@ru}
+\author[\my@title@author@ru]{\my@title@author@ru}
+\institute[СПбГУ]{}
+\date[19 декабря 2026 г.]{}
+\newcommand{\supervisor}{\my@title@supervisor@ru}
+\newcommand{\supervisorPosition}{\my@title@supervisorPosition@ru}
+\newcommand{\defenseYear}{\my@title@year@ru}
+\makeatother
+
+\newcommand{\done}{$\checkmark$}
+\newcommand{\todo}{$\circ$}
+\newcommand{\no}{---}
+
+% Элементы диаграмм деятельности UML
+\tikzset{
+    action/.style={draw=black, rounded corners=2.5mm, align=center,
+            minimum height=9mm, inner xsep=4pt, inner ysep=3pt, font=\footnotesize},
+    decision/.style={draw=black, diamond, minimum size=4.5mm, inner sep=0pt},
+    initial/.style={circle, fill=black, minimum size=3mm, inner sep=0pt},
+    final/.style={circle, draw=black, minimum size=3.4mm, inner sep=0pt,
+            path picture={\fill (path picture bounding box.center) circle[radius=1mm];}},
+    flow/.style={-{Straight Barb[length=1.4mm, width=2mm]}, draw=black},
+    guard/.style={font=\footnotesize, inner sep=2pt},
+    note/.style={font=\footnotesize, align=center},
+    caption/.style={font=\footnotesize, inner sep=0pt, anchor=base},
+}
+
+\begin{document}
+{
+\setbeamertemplate{footline}{}
+
+\begin{frame}
+    \vspace{15pt}
+    \begin{center}
+        \begin{tabular}{c}
+            \scriptsize{Санкт-Петербургский государственный университет} \\
+            \scriptsize{Кафедра системного программирования}
+        \end{tabular}
+        \titlepage
+    \end{center}
+
+    \btVFill
+
+    {\scriptsize
+        \textbf{Научный руководитель:} \supervisorPosition~\supervisor
+    }
+    \begin{center}
+        \vspace{5pt}
+        \scriptsize{Санкт-Петербург\\ \defenseYear}
+    \end{center}
+\end{frame}
+}
+
+\begin{frame}{Введение}
+    \begin{columns}[c]
+        \begin{column}{0.47\textwidth}
+            \textbf{Конечная смесь распределений}~--- модель выборки из~нескольких групп с~неизвестной принадлежностью наблюдений:
+            \[
+                f(x) = \sum_{k=1}^{K} w_k\, f_k(x \mid \theta_k)
+            \]
+            \begin{itemize}
+                \item Применения: страховые убытки, время до отказа, скорость ветра, сетевой трафик
+                \item Компоненты могут принадлежать разным семействам
+                \item В исходной \texttt{pysatl-mpest} есть оценивание, но нет выбора структуры смеси
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.51\textwidth}
+            \centering
+            \begin{tikzpicture}[x=0.31cm, y=17cm]
+                \begin{scope}[thick, smooth, samples=80]
+                    \fill[black!12] plot[domain=-12:-4.5] (\x, {0.114*exp(-(\x+8)^2/2)}) -- cycle;
+                    \fill[black!22] plot[domain=-6:0] (\x, {0.163*exp(-(\x+3)^2/0.98)}) -- cycle;
+                    \fill[black!12] (0,0) -- plot[domain=0:10] (\x, {0.2145*exp(-\x/2)}) -- (10,0) -- cycle;
+                    \draw plot[domain=-12:0, samples=160] (\x, {0.114*exp(-(\x+8)^2/2)+0.163*exp(-(\x+3)^2/0.98)})
+                    -- plot[domain=0:10] (\x, {0.2145*exp(-\x/2)});
+                \end{scope}
+                \draw[->, black!70] (-12.3,0) -- (10.8,0) node[below] {\small $x$};
+                \foreach \t in {-10,-5,0,5} \draw[black!70] (\t,0.003) -- (\t,-0.003) node[below, font=\scriptsize] {$\t$};
+                \node[note] at (-8.2,0.135) {нормальная};
+                \node[note] at (-4.2,0.184) {нормальная};
+                \node[note, anchor=west] at (1.6,0.135) {экспоненциальная};
+            \end{tikzpicture}
+
+            {\footnotesize Плотность смеси трёх компонент из двух семейств}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Существующие решения}
+    Рассмотрено 445~публикаций и 27~инструментов, составлен каталог из~86~требований, выделено 10~прикладных сценариев
+
+    \vspace{3mm}
+    Разнородные смеси допускают четыре инструмента:
+
+    \vspace{2mm}
+    \centering
+    {\footnotesize
+        \renewcommand{\arraystretch}{1.2}
+        \begin{tabular}{@{}lcccc@{}}
+            \toprule
+                                             & \texttt{pysatl-mpest} & \texttt{pomegranate} & \texttt{mixem} & \texttt{brms} \\
+                                             & (исходная)            &                      &                &               \\
+            \midrule
+            Мультистарт                      & \no                   & \no                  & \no            & \no           \\
+            Кластерная инициализация         & \done\rlap{*}         & \done                & \no            & \no           \\
+            Критерии сравнения моделей       & \no                   & \no                  & \no            & \done         \\
+            Бутстреп отношения правдоподобий & \no                   & \no                  & \no            & \no           \\
+            \bottomrule
+        \end{tabular}
+
+        \vspace{1mm}
+        *~в~отдельном модуле, разработанном другими участниками проекта}
+
+    \vspace{3mm}
+    \begin{itemize}
+        \item В \texttt{brms} применяется байесовское сэмплирование, а не итерационная оптимизация
+        \item Среди рассмотренных нет итерационного инструмента для разнородных смесей с~мультистартом и~выбором структуры
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Постановка задачи}
+    \textbf{Целью} работы является развитие библиотеки \texttt{pysatl-mpest} для оценивания параметров и выбора структуры конечных смесей одномерных непрерывных распределений и~публикация её релиза
+
+    \vspace{1em}
+    \textbf{Задачи:}
+    \begin{itemize}
+        \item[\done] Спроектировать архитектуру библиотеки
+        \item[\done] Интегрировать вычислительное ядро \texttt{pysatl-core}
+        \item[\done] Выполнить рефакторинг существующей реализации
+        \item[\done] Реализовать методы инициализации параметров смеси
+        \item[\todo] Реализовать методы выбора структуры смеси (в~работе)
+        \item[\todo] Провести экспериментальное исследование
+        \item[\todo] Опубликовать библиотеку
+        \item[\todo] Провести апробацию результатов работы
+    \end{itemize}
+
+    \vspace{0.5em}
+    {\footnotesize \done~--- задача выполнена, \todo~--- в~работе или запланирована}
+\end{frame}
+
+\begin{frame}{Архитектура до и после перехода на \texttt{pysatl-core}}
+    \centering
+    % Те же модули и зависимости, что в ../figures/initial-components и ../figures/target-components
+    \begin{tikzpicture}[x=1mm, y=1.15mm,
+            module/.style={draw=black, font=\footnotesize, inner sep=0pt, minimum height=8mm},
+            added/.style={line width=1.4pt},
+            families/.style={fill=black!12},
+            dep/.style={dashed, -{Straight Barb[length=1.4mm, width=2mm]}}]
+        \node[font=\small\bfseries, anchor=base] at (18,0) {До};
+        \node[font=\small\bfseries, anchor=base] at (110,0) {После};
+        \draw[black!40] (64,3) -- (64,-58);
+
+        % До
+        \draw (0,-16) rectangle (36,-32);
+        \node[font=\footnotesize\bfseries, anchor=west] at (1,-19) {estimators};
+        \node[module, minimum width=15mm, minimum height=7mm] at (9.5,-26.5) {ECM};
+        \node[module, minimum width=15mm, minimum height=7mm] at (26.5,-26.5) {ECME};
+        \node[module, minimum width=18mm] (o1) at (51,-24) {optimizers};
+        \node[module, minimum width=26mm] (c1) at (18,-41) {core};
+        \node[module, families, minimum width=26mm] (d1) at (18,-54) {distributions};
+        \draw[dep] (36,-24) -- (o1.west);
+        \draw[dep] (18,-32) -- (c1.north);
+        \draw[dep] (c1) -- (d1);
+        \draw[dep] (34,-32) |- (d1.east);
+
+        % После
+        \node[module, added, minimum width=30mm] (s2) at (110,-7) {structure\_selection};
+        \node[module, added, minimum width=19mm] (i2) at (78,-24) {initializers};
+        \draw (92,-16) rectangle (128,-32);
+        \node[font=\footnotesize\bfseries, anchor=west] at (93,-19) {estimators};
+        \node[module, added, minimum width=8.5mm, minimum height=7mm] at (98,-26.5) {EM};
+        \node[module, minimum width=10mm, minimum height=7mm] at (108.7,-26.5) {ECM};
+        \node[module, minimum width=11.5mm, minimum height=7mm] at (120.9,-26.5) {ECME};
+        \node[module, minimum width=18mm] (o2) at (142,-24) {optimizers};
+        \node[module, minimum width=26mm] (c2) at (110,-41) {core};
+        \node[module, families, minimum width=26mm] (d2) at (110,-54) {pysatl-core};
+        \draw[dep] (s2.south) -- (110,-16);
+        \draw[dep] (s2.west) -| (i2.north);
+        \draw[dep] (i2.east) -- (92,-24);
+        \draw[dep] (128,-24) -- (o2.west);
+        \draw[dep] (110,-32) -- (c2.north);
+        \draw[dep] (c2) -- (d2);
+        \draw[dep] (126,-32) |- (d2.east);
+        \draw[dep] ([xshift=2mm]i2.south) |- (c2.west);
+        \draw[dep] ([xshift=-4mm]i2.south) |- (d2.west);
+    \end{tikzpicture}
+
+    \vspace{3mm}
+    {\footnotesize Жирной рамкой выделено добавленное, серым~--- источник семейств распределений}
+\end{frame}
+
+\begin{frame}{Инициализация параметров смеси}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \textbf{Инициализация}~--- построение начального приближения для EM
+
+            \vspace{3mm}
+            \begin{itemize}
+                \setlength{\itemsep}{2.5mm}
+                \item EM находит локальный максимум, который зависит от~начала поиска
+                \item Приближение строится по~выборке и~списку семейств
+                \item Мультистарт строит несколько приближений, уточняет их и~выбирает лучшее
+                \item Мультистарт и~уточнение работают с~любым инициализатором
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \centering
+            % Графики: figures/talk_plots.py, запуски 5 и 8 после 20 итераций EM
+            \begin{tikzpicture}[x=1mm, y=1mm]
+                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{../figures/talk-em5.pdf}};
+                \node[caption, anchor=base west] at (1,58) {Неудачное начало};
+                \node[caption, anchor=base east] at (64,58) {$\ln L$~=~−3187};
+                \draw[line width=0.4pt] (-1.5,32.5) rectangle (66.5,62.5);
+                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{../figures/talk-em8.pdf}};
+                \node[caption, anchor=base west] at (1,24) {Удачное начало};
+                \node[caption, anchor=base east] at (64,24) {$\ln L$~=~−2890};
+                \draw[line width=1.4pt] (-1.5,-1.5) rectangle (66.5,28.5);
+            \end{tikzpicture}
+
+            \vspace{3mm}
+            {\footnotesize Одна выборка, по~20~итераций EM}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Инициализация по кластерам}
+    \centering
+    % Диаграмма деятельности UML, дорожки --- абстрактные классы. Числа и графики: figures/talk_plots.py
+    \begin{tikzpicture}[x=1mm, y=1mm,
+            lane/.style={font=\footnotesize, align=center},
+            impl/.style={font=\scriptsize, align=center, anchor=north, text=black!60},
+            data/.style={draw=black, inner sep=1.2mm, minimum width=42mm, minimum height=24mm}]
+        \draw (0,0) rectangle (150,-70);
+        \draw (50,0) -- (50,-70) (100,0) -- (100,-70);
+        \draw (0,-9) -- (150,-9);
+        \draw[dashed, black!60] (0,-53) -- (150,-53);
+
+        \node[lane] at (25,-4.5) {«abstract»\\\textbf{\textit{Partitioner}}};
+        \node[lane] at (75,-4.5) {«abstract»\\\textbf{\textit{ComponentEstimator}}};
+        \node[lane] at (125,-4.5) {«abstract»\\\textbf{\textit{Matcher}}};
+
+        \node[initial] (i) at (3.5,-17) {};
+        \node[action] (a) at (26,-17) {Разделить выборку\\на кластеры};
+        \node[action] (b) at (75,-17) {Оценить каждое семейство\\на каждом кластере};
+        \node[action] (c) at (122,-17) {Назначить кластеры\\семействам};
+        \node[final] (f) at (147,-17) {};
+
+        \node[data] (da) at (23,-39) {\includegraphics{../figures/talk-clusters.pdf}};
+        \node[data] (db) at (73,-39) {\scriptsize
+            \setlength{\tabcolsep}{3pt}%
+            \begin{tabular}{@{}lrrr@{}}
+                             & \multicolumn{3}{c}{$\ln L$ на кластере}             \\
+                             & 1               & 2               & 3               \\
+                \midrule
+                норм.        & $\mathbf{-252}$ & $-221$          & $-667$          \\
+                норм.        & $-252$          & $\mathbf{-221}$ & $-667$          \\
+                эксп.        & $-\infty$       & $-\infty$       & $\mathbf{-534}$ \\
+            \end{tabular}};
+        \node[data] (dc) at (123,-39) {\includegraphics{../figures/talk-start.pdf}};
+
+        \draw[flow] (i) -- (a);
+        \draw[flow] (a.south) -- (a.south |- da.north);
+        \draw[flow] (da.east) -- (47,-39) |- (b.west);
+        \draw[flow] (b.south) -- (b.south |- db.north);
+        \draw[flow] (db.east) -- (97,-39) |- (c.west);
+        \draw[flow] (c.south) -- (c.south |- dc.north);
+        \draw[flow] (dc.east) -| (f.south);
+
+        \node[impl] at (25,-54) {\textcolor{black}{\textbf{KMeansPartitioner}}\\RandomCentersPartitioner\\QuantilePartitioner\\SklearnPartitioner};
+        \node[impl] at (75,-54) {\textcolor{black}{\textbf{MLEComponentEstimator}}\\MomentsComponentEstimator};
+        \node[impl] at (125,-54) {\textcolor{black}{\textbf{HungarianMatcher}}\\IdentityMatcher};
+    \end{tikzpicture}
+
+    \vspace{1mm}
+    {\footnotesize Внизу~--- взаимозаменяемые реализации, жирным выделены использованные в~примере}
+\end{frame}
+
+\begin{frame}{Выбор структуры смеси}
+    \begin{columns}[c]
+        \begin{column}{0.5\textwidth}
+            \textbf{Структура}~--- число компонент и~их~семейства
+
+            \vspace{3mm}
+            \begin{itemize}
+                \setlength{\itemsep}{2.5mm}
+                \item Заранее неизвестна, выбирается по~выборке
+                \item Для каждой структуры оценивается смесь
+                \item Критерий учитывает точность и~штрафует за~сложность
+                \item Реализованы AIC, BIC, CAIC и~ICL
+                \item Инициализатор, алгоритм оценивания и~критерий заменяются независимо
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.46\textwidth}
+            \centering
+            % Графики: figures/talk_structure_plots.py
+            \begin{tikzpicture}[x=1mm, y=1mm]
+                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{../figures/talk-pair-nnn.pdf}};
+                \node[caption, anchor=base west] at (1,58) {Три нормальные};
+                \node[caption, anchor=base east] at (64,51) {BIC~=~3777};
+                \draw[line width=0.4pt] (-1.5,32.5) rectangle (66.5,62.5);
+                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{../figures/talk-pair-nne.pdf}};
+                \node[caption, anchor=base west] at (1,24) {Две нормальные и~экспоненциальная};
+                \node[caption, anchor=base east] at (64,17) {BIC~=~3568};
+                \draw[line width=1.4pt] (-1.5,-1.5) rectangle (66.5,28.5);
+            \end{tikzpicture}
+
+            \vspace{3mm}
+            {\footnotesize Чем меньше BIC, тем лучше}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+\begin{frame}{Перебор структур по критерию}
+    \centering
+    % Значения BIC: figures/talk_structure_plots.py
+    \begin{tikzpicture}[x=1mm, y=1mm,
+            cell/.style={draw=black!50, minimum width=14mm, minimum height=8mm, inner sep=0pt, font=\footnotesize,
+                    text height=1.4ex, text depth=0.1ex},
+            axis/.style={font=\footnotesize}]
+        \node[cell, fill=black!0] at (14,0) {4118};
+        \node[cell, fill=black!1] at (28,0) {3888};
+        \node[cell, fill=black!3] at (42,0) {3777};
+        \node[cell, fill=black!11] at (56,0) {3684};
+        \node[cell, fill=black!14] at (70,0) {3660};
+        \node[cell] at (0,-8) {---};
+        \node[cell, fill=black!0] at (14,-8) {3944};
+        \node[cell, fill=black!45] at (28,-8) {\textbf{3568}};
+        \node[cell, fill=black!37] at (42,-8) {3583};
+        \node[cell, fill=black!30] at (56,-8) {3601};
+        \node[cell] at (0,-16) {---};
+        \node[cell] at (14,-16) {---};
+        \node[cell, fill=black!38] at (28,-16) {3581};
+        \node[cell, fill=black!31] at (42,-16) {3599};
+        \node[cell] at (0,-24) {---};
+        \node[cell] at (14,-24) {---};
+        \node[cell, fill=black!33] at (28,-24) {3594};
+        \node[cell] at (0,-32) {---};
+        \node[cell] at (14,-32) {---};
+        \node[cell] at (0,-40) {---};
+        \draw[line width=1.6pt] (21,-12) rectangle (35,-4);
+        \foreach \n in {0,...,5} \node[axis] at (14*\n,7) {\n};
+        \foreach \n in {0,...,5} \node[axis] at (-11,-8*\n) {\n};
+        \node[axis] at (35,12) {число нормальных компонент};
+        \node[axis, rotate=90] at (-17,-20) {число экспоненциальных};
+        \node[axis, anchor=north west, align=left] at (52,-19) {
+            В~клетке~--- значение BIC\\
+            Чем темнее, тем лучше\\
+            Прочерк~--- начальное приближение\\
+            построить не~удалось};
+    \end{tikzpicture}
+
+    \vspace{2mm}
+    \begin{itemize}
+        \item Из~20~структур выбрана исходная: две нормальные и~экспоненциальная
+        \item Пять нормальных компонент не~заменяют одну экспоненциальную
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Результаты}
+    \begin{itemize}
+        \setlength{\itemsep}{1.5mm}
+        \item[\done] Спроектирована архитектура библиотеки
+        \item[\done] Интегрировано вычислительное ядро \texttt{pysatl-core}
+        \item[\done] Выполнен рефакторинг оценивания, добавлен отдельный EM
+        \item[\done] Реализованы инициализация по~кластерам, мультистарт и~уточнение
+        \item[\todo] Реализован перебор структур по~критерию (пока в~отдельной ветке)
+    \end{itemize}
+
+    \vspace{4mm}
+    \textbf{Планы на~весенний семестр}
+    \begin{itemize}
+        \setlength{\itemsep}{1.5mm}
+        \item Дополнить выбор структуры бутстрепом отношения правдоподобий
+        \item Провести экспериментальное исследование
+        \item Опубликовать библиотеку и~провести апробацию
+    \end{itemize}
+
+    \vspace{4mm}
+    {\footnotesize Репозиторий: \url{https://github.com/PySATL/pysatl-mpest}}
+\end{frame}
+
+\appendix
+
+\begin{frame}{Дополнительный слайд: рефакторинг оценивания}
+    \centering
+    \includegraphics[width=0.72\textwidth]{../figures/mstep-blocks.pdf}
+
+    {\footnotesize Порядок обновления параметров на M-шаге для смеси двух нормальных компонент\\
+        $Q$~--- целевая функция EM, $L$~--- правдоподобие выборки}
+
+    \vspace{2mm}
+    {\small
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Было}                         & \textbf{Стало}                               \\
+            \midrule
+            ECM совпадал с EM                     & Группы параметров обновляются по очереди     \\
+            Правдоподобие в ECME могло убывать    & Каждый блок использует результаты предыдущих \\
+            История хранила только последнюю смесь & Смесь неизменяема, в истории все итерации    \\
+            \bottomrule
+        \end{tabular}}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: ход оценивания}
+    \centering
+    \includegraphics[width=\textwidth, height=0.7\textheight, keepaspectratio]{../figures/pipeline-iteration.pdf}
+
+    \vspace{2mm}
+    {\footnotesize Серым выделен шаг, который различается у~EM, ECM и~ECME}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: классы модуля \texttt{initializers}}
+    \centering
+    \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/initializers-classes.pdf}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: классы инициализации по кластерам}
+    \centering
+    \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/initializers-cluster.pdf}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: зачем уточнять все приближения}
+    Смесь шести нормальных компонент, 900~наблюдений, разбиение по случайным центрам
+
+    \vspace{2mm}
+    \centering
+    \includegraphics[width=0.85\textwidth]{../figures/initializers-runs.pdf}
+
+    \begin{itemize}
+        \item До уточнения лучшим был шестой запуск, после него~--- восьмой
+    \end{itemize}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: классы модуля \texttt{structure\_selection}}
+    \centering
+    \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/structure-classes.pdf}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: информационные критерии}
+    \centering
+    {\small
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Критерий} & \textbf{Формула (чем меньше значение, тем лучше)}                               \\
+            \midrule
+            AIC               & $-2\ell + 2d$                                                      \\
+            BIC               & $-2\ell + d \ln n$                                                 \\
+            CAIC              & $-2\ell + d\,(\ln n + 1)$                                          \\
+            ICL               & $\mathrm{BIC}$ и штраф за~неопределённую принадлежность наблюдений \\
+            \bottomrule
+        \end{tabular}
+
+        \vspace{1mm}
+        \footnotesize $\ell$~--- логарифм правдоподобия, $d$~--- число свободных параметров, $n$~--- объём выборки}
+\end{frame}
+
+\begin{frame}{Дополнительный слайд: число компонент по пикам ядерной оценки}
+    Число компонент оценивается числом локальных максимумов ядерной оценки плотности
+
+    \vspace{2mm}
+    \centering
+    \includegraphics[width=0.82\textwidth]{../figures/structure-kde.pdf}
+
+    \begin{itemize}
+        \item Оценивание смесей не требуется
+        \item Результат зависит от ширины окна: для трёх компонент правило Сильвермана даёт четыре пика, а~правило Шизера--Джонса~--- девять
+        \item Метод подходит для предварительного этапа, но~не~заменяет перебор по~критерию
+    \end{itemize}
+\end{frame}
+
+\end{document}
