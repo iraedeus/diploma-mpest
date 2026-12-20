@@ -26,6 +26,8 @@ _minted-*
 build/
 rework-pysatl-mpest/
 .agents/
+.claude/
+skills-lock.json
 __pycache__/
 
 # Internal working plan
