@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Графики для слайдов о выборе структуры: ``talk-fit-*.pdf``, ``talk-pair-*.pdf``, ``talk-bic.pdf`` и ``talk-peaks.pdf``.
 
-Выборка и настройки те же, что в ``structure_plots.py``. Нужна ветка ``iraedeus/structure-selection-module``
-репозитория ``pysatl-mpest``. Запуск из окружения библиотеки: ``python figures/talk_structure_plots.py``.
+Выборка и настройки те же, что в ``figures/structure_plots.py``. Нужна ветка ``iraedeus/structure-selection-module``
+репозитория ``pysatl-mpest``. Запуск из окружения библиотеки: ``python seminar/figures/talk_structure_plots.py``.
 """
 
 import warnings

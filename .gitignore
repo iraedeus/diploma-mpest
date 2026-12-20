@@ -13,6 +13,7 @@
 *.pyg
 /vkr.pdf
 /talk.pdf
+/talk-seminar.pdf
 *.dvi
 *.fls
 /.aspell*

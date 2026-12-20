@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Графики для слайдов об инициализации: ``talk-clusters.pdf``, ``talk-start.pdf``, ``talk-runs-*.pdf`` и ``talk-run8-*.pdf``, ``talk-row*.pdf``, ``talk-em*.pdf``, ``talk-multistart.pdf``.
 
-Выборки, зерна и настройки те же, что в ``initializers_plots.py``. Скрипт также печатает таблицу правдоподобий
+Выборки, зерна и настройки те же, что в ``figures/initializers_plots.py``. Скрипт также печатает таблицу правдоподобий
 для слайда об инициализации.
-Запуск из окружения библиотеки: ``python figures/talk_plots.py``.
+Запуск из окружения библиотеки: ``python seminar/figures/talk_plots.py``.
 """
 
 import warnings

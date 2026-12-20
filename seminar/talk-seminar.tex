@@ -3,13 +3,17 @@
 % !TEX root = talk-seminar.tex
 
 % Отчётный семинар лаборатории, 19.12.2026, 6--8 минут.
-% Сборка: make TALK=talk-seminar talk-seminar.pdf
+% Сборка: make talk-seminar.pdf
 
 \documentclass
   [ russian
   , aspectratio=1610
   ] {beamer}
 
+% Преамбула, титул и тема beamer общие с дипломом
+\makeatletter
+\def\input@path{{../src/}}
+\makeatother
 \input{preamble.tex}
 \usepackage{tikz}
 \usetikzlibrary{positioning, arrows.meta, shapes.geometric}
@@ -230,11 +234,11 @@
             \centering
             % Графики: figures/talk_plots.py, запуски 5 и 8 после 20 итераций EM
             \begin{tikzpicture}[x=1mm, y=1mm]
-                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{../figures/talk-em5.pdf}};
+                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{figures/talk-em5.pdf}};
                 \node[caption, anchor=base west] at (1,58) {Неудачное начало};
                 \node[caption, anchor=base east] at (64,58) {$\ln L$~=~−3187};
                 \draw[line width=0.4pt] (-1.5,32.5) rectangle (66.5,62.5);
-                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{../figures/talk-em8.pdf}};
+                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{figures/talk-em8.pdf}};
                 \node[caption, anchor=base west] at (1,24) {Удачное начало};
                 \node[caption, anchor=base east] at (64,24) {$\ln L$~=~−2890};
                 \draw[line width=1.4pt] (-1.5,-1.5) rectangle (66.5,28.5);
@@ -268,7 +272,7 @@
         \node[action] (c) at (122,-17) {Назначить кластеры\\семействам};
         \node[final] (f) at (147,-17) {};
 
-        \node[data] (da) at (23,-39) {\includegraphics{../figures/talk-clusters.pdf}};
+        \node[data] (da) at (23,-39) {\includegraphics{figures/talk-clusters.pdf}};
         \node[data] (db) at (73,-39) {\scriptsize
             \setlength{\tabcolsep}{3pt}%
             \begin{tabular}{@{}lrrr@{}}
@@ -279,7 +283,7 @@
                 норм.        & $-252$          & $\mathbf{-221}$ & $-667$          \\
                 эксп.        & $-\infty$       & $-\infty$       & $\mathbf{-534}$ \\
             \end{tabular}};
-        \node[data] (dc) at (123,-39) {\includegraphics{../figures/talk-start.pdf}};
+        \node[data] (dc) at (123,-39) {\includegraphics{figures/talk-start.pdf}};
 
         \draw[flow] (i) -- (a);
         \draw[flow] (a.south) -- (a.south |- da.north);
@@ -317,11 +321,11 @@
             \centering
             % Графики: figures/talk_structure_plots.py
             \begin{tikzpicture}[x=1mm, y=1mm]
-                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{../figures/talk-pair-nnn.pdf}};
+                \node[inner sep=0pt, anchor=south west] at (0,34) {\includegraphics{figures/talk-pair-nnn.pdf}};
                 \node[caption, anchor=base west] at (1,58) {Три нормальные};
                 \node[caption, anchor=base east] at (64,51) {BIC~=~3777};
                 \draw[line width=0.4pt] (-1.5,32.5) rectangle (66.5,62.5);
-                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{../figures/talk-pair-nne.pdf}};
+                \node[inner sep=0pt, anchor=south west] at (0,0) {\includegraphics{figures/talk-pair-nne.pdf}};
                 \node[caption, anchor=base west] at (1,24) {Две нормальные и~экспоненциальная};
                 \node[caption, anchor=base east] at (64,17) {BIC~=~3568};
                 \draw[line width=1.4pt] (-1.5,-1.5) rectangle (66.5,28.5);
@@ -443,7 +447,7 @@
 \begin{frame}{Инициализация: зачем уточнять все приближения}
     \centering
     % График: figures/talk_plots.py
-    \includegraphics{../figures/talk-multistart.pdf}
+    \includegraphics{figures/talk-multistart.pdf}
 
     \vspace{1mm}
     {\footnotesize Белый кружок~--- до~уточнения, чёрный~--- после 20~итераций EM\\
@@ -482,7 +486,7 @@
 \begin{frame}{Выбор структуры: число компонент по пикам}
     \centering
     % График: figures/talk_structure_plots.py
-    \includegraphics{../figures/talk-peaks.pdf}
+    \includegraphics{figures/talk-peaks.pdf}
 
     \vspace{1mm}
     {\footnotesize Ядерная оценка плотности для выборки из~трёх компонент при двух правилах выбора ширины окна}
