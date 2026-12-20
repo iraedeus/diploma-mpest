@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Графики для слайдов об инициализации: ``talk-clusters.pdf``, ``talk-start.pdf``, ``talk-runs-*.pdf`` и ``talk-run8-*.pdf``, ``talk-row*.pdf``, ``talk-em*.pdf``.
+"""Графики для слайдов об инициализации: ``talk-clusters.pdf``, ``talk-start.pdf``, ``talk-runs-*.pdf`` и ``talk-run8-*.pdf``, ``talk-row*.pdf``, ``talk-em*.pdf``, ``talk-multistart.pdf``.
 
 Выборки, зерна и настройки те же, что в ``initializers_plots.py``. Скрипт также печатает таблицу правдоподобий
 для слайда об инициализации.
@@ -109,6 +109,26 @@ def density(X, mixture, name):
     save(fig, name)
 
 
+def compare(numbers, scores):
+    """Правдоподобие всех запусков до и после уточнения на одном графике."""
+
+    fig, ax = plt.subplots(figsize=(5.4, 2.3))
+    ax.vlines(numbers, scores["before"], scores["after"], color="#a8a8a8", linewidth=1)
+    for name, face, offset in [("before", "white", -13), ("after", "black", 7)]:
+        values = scores[name]
+        ax.plot(numbers, values, "o", color="black", markerfacecolor=face, markersize=5)
+        best = int(np.argmax(values))
+        ax.annotate("лучший", (numbers[best], values[best]), textcoords="offset points", xytext=(0, offset), ha="center", fontsize=10)
+    ax.set_xlabel("номер запуска", fontsize=10)
+    ax.set_ylabel("ln L", fontsize=10)
+    ax.set(xticks=numbers, ylim=(-3320, -2840), yticks=[-3300, -3100, -2900])
+    ax.tick_params(labelsize=10)
+    ax.spines[["top", "right"]].set_visible(False)
+    fig.tight_layout(pad=0.3)
+    fig.savefig(OUT / "talk-multistart.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
+
 def runs():
     """Десять запусков мультистарта: до уточнения, после 20 итераций EM и выбранная смесь."""
 
@@ -118,6 +138,7 @@ def runs():
     em = EM(breakpointers=[StepBreakpointer(20)], pruners=[], optimizer=ScipyNelderMead())
     numbers = np.arange(1, N_INIT + 1)
     grid = np.linspace(-24, 24, 1201)
+    scores = {}
     for name, initializer in [("before", start), ("after", RefiningInitializer(start, em))]:
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -127,6 +148,7 @@ def runs():
             ]
         values = np.array([mixture.loglikelihood(X) for mixture in mixtures])
         best = int(np.argmax(values))
+        scores[name] = values
         print(name, np.round(values, 1), "лучший", best + 1)
         fig, ax = plt.subplots(figsize=SIZE)
         others = numbers != best + 1
@@ -157,6 +179,7 @@ def runs():
             plt.close(fig)
 
     density(X, mixtures[best], "talk-runs-best.pdf")
+    compare(numbers, scores)
 
     # Восьмой запуск отдельно: до и после уточнения
     child = np.random.default_rng(0).spawn(N_INIT)[7]

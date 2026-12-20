@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Графики для слайдов о выборе структуры: ``talk-fit-*.pdf``, ``talk-pair-*.pdf`` и ``talk-bic.pdf``.
+"""Графики для слайдов о выборе структуры: ``talk-fit-*.pdf``, ``talk-pair-*.pdf``, ``talk-bic.pdf`` и ``talk-peaks.pdf``.
 
 Выборка и настройки те же, что в ``structure_plots.py``. Нужна ветка ``iraedeus/structure-selection-module``
 репозитория ``pysatl-mpest``. Запуск из окружения библиотеки: ``python figures/talk_structure_plots.py``.
@@ -21,8 +21,9 @@ from pysatl_mpest.estimators import EM
 from pysatl_mpest.estimators.iterative import StepBreakpointer
 from pysatl_mpest.information_criteria import BIC
 from pysatl_mpest.initializers import ClusterInitializer, KMeansPartitioner, MultiStartRefiningInitializer
+from pysatl_mpest.kde import SheatherJonesSelector, SilvermanSelector, gaussian_kde_density
 from pysatl_mpest.optimizers import ScipyNelderMead
-from pysatl_mpest.structure_selection import CriterionStructureSelector
+from pysatl_mpest.structure_selection import CriterionStructureSelector, KDEPeaksCountSelector
 
 OUT = Path(__file__).resolve().parent
 NORMAL = ParametricFamilyRegister.get(FamilyName.NORMAL)
@@ -92,6 +93,30 @@ def bic(candidates, best):
     plt.close(fig)
 
 
+def peaks(X):
+    """Пики ядерной оценки плотности при двух правилах ширины окна."""
+
+    fig, axes = plt.subplots(1, 2, figsize=(5.6, 2.0), sharey=True)
+    rules = [("правило Сильвермана", SilvermanSelector()), ("правило Шизера–Джонса", SheatherJonesSelector())]
+    for ax, (title, rule) in zip(axes, rules):
+        h = rule.select(X)
+        k = KDEPeaksCountSelector(rule, max_components=50).select(X).k
+        grid = np.linspace(X.min() - 3 * h, X.max() + 3 * h, 1024)
+        density = gaussian_kde_density(X, h, grid)
+        tops = np.flatnonzero((density[1:-1] > density[:-2]) & (density[1:-1] > density[2:])) + 1
+        assert len(tops) == k
+        print(title, "пиков", k)
+        ax.hist(X, bins=70, density=True, color="#dcdcdc")
+        ax.plot(grid, density, color="black", linewidth=1)
+        ax.plot(grid[tops], density[tops], "v", color="black", markersize=5)
+        ax.set_title(f"{title}, пиков: {k}", fontsize=10, fontweight=500)
+        ax.set(yticks=[], xticks=[-10, 0, 10])
+        ax.spines[["top", "right", "left"]].set_visible(False)
+    fig.tight_layout(pad=0.3)
+    fig.savefig(OUT / "talk-peaks.pdf", metadata={"CreationDate": None})
+    plt.close(fig)
+
+
 def main():
     rng = np.random.default_rng(42)
     X = np.concatenate([rng.normal(-8, 1, 200), rng.normal(-3, 0.7, 200), rng.exponential(2, 300)])
@@ -103,6 +128,7 @@ def main():
         ranking = selector.rank(X, random_state=42)
     fits(X, ranking.candidates)
     bic(ranking.candidates, ranking.best)
+    peaks(X)
 
 
 if __name__ == "__main__":

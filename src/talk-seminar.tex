@@ -128,7 +128,6 @@
             Мультистарт                      & \no                   & \no                  & \no            & \no           \\
             Кластерная инициализация         & \done\rlap{*}         & \done                & \no            & \no           \\
             Критерии сравнения моделей       & \no                   & \no                  & \no            & \done         \\
-            Бутстреп отношения правдоподобий & \no                   & \no                  & \no            & \no           \\
             \bottomrule
         \end{tabular}
 
@@ -188,7 +187,7 @@
         \draw[dep] (34,-32) |- (d1.east);
 
         % После
-        \node[module, added, minimum width=30mm] (s2) at (110,-7) {structure\_selection};
+        \node[module, added, dashed, minimum width=30mm] (s2) at (110,-7) {structure\_selection};
         \node[module, added, minimum width=19mm] (i2) at (78,-24) {initializers};
         \draw (92,-16) rectangle (128,-32);
         \node[font=\footnotesize\bfseries, anchor=west] at (93,-19) {estimators};
@@ -210,7 +209,7 @@
     \end{tikzpicture}
 
     \vspace{3mm}
-    {\footnotesize Жирной рамкой выделено добавленное, серым~--- источник семейств распределений}
+    {\footnotesize Жирной рамкой выделено добавленное (пунктир~--- в~работе), серым~--- источник семейств}
 \end{frame}
 
 \begin{frame}{Инициализация параметров смеси}
@@ -242,7 +241,7 @@
             \end{tikzpicture}
 
             \vspace{3mm}
-            {\footnotesize Одна выборка, по~20~итераций EM}
+            {\footnotesize Одна выборка, по~20~итераций EM\\Чем больше $\ln L$, тем лучше}
         \end{column}
     \end{columns}
 \end{frame}
@@ -346,21 +345,21 @@
         \node[cell, fill=black!3] at (42,0) {3777};
         \node[cell, fill=black!11] at (56,0) {3684};
         \node[cell, fill=black!14] at (70,0) {3660};
-        \node[cell] at (0,-8) {---};
+        \node[cell, text=black!55] at (0,-8) {---};
         \node[cell, fill=black!0] at (14,-8) {3944};
         \node[cell, fill=black!45] at (28,-8) {\textbf{3568}};
         \node[cell, fill=black!37] at (42,-8) {3583};
         \node[cell, fill=black!30] at (56,-8) {3601};
-        \node[cell] at (0,-16) {---};
-        \node[cell] at (14,-16) {---};
+        \node[cell, text=black!55] at (0,-16) {---};
+        \node[cell, text=black!55] at (14,-16) {---};
         \node[cell, fill=black!38] at (28,-16) {3581};
         \node[cell, fill=black!31] at (42,-16) {3599};
-        \node[cell] at (0,-24) {---};
-        \node[cell] at (14,-24) {---};
+        \node[cell, text=black!55] at (0,-24) {---};
+        \node[cell, text=black!55] at (14,-24) {---};
         \node[cell, fill=black!33] at (28,-24) {3594};
-        \node[cell] at (0,-32) {---};
-        \node[cell] at (14,-32) {---};
-        \node[cell] at (0,-40) {---};
+        \node[cell, text=black!55] at (0,-32) {---};
+        \node[cell, text=black!55] at (14,-32) {---};
+        \node[cell, text=black!55] at (0,-40) {---};
         \draw[line width=1.6pt] (21,-12) rectangle (35,-4);
         \foreach \n in {0,...,5} \node[axis] at (14*\n,7) {\n};
         \foreach \n in {0,...,5} \node[axis] at (-11,-8*\n) {\n};
@@ -377,6 +376,7 @@
     \begin{itemize}
         \item Из~20~структур выбрана исходная: две нормальные и~экспоненциальная
         \item Пять нормальных компонент не~заменяют одну экспоненциальную
+        \item Лишняя нормальная компонента увеличивает BIC: 3583 против 3568
     \end{itemize}
 \end{frame}
 
@@ -387,7 +387,7 @@
         \item[\done] Интегрировано вычислительное ядро \texttt{pysatl-core}
         \item[\done] Выполнен рефакторинг оценивания, добавлен отдельный EM
         \item[\done] Реализованы инициализация по~кластерам, мультистарт и~уточнение
-        \item[\todo] Реализован перебор структур по~критерию (пока в~отдельной ветке)
+        \item[\todo] Перебор структур по~критерию реализован в~отдельной ветке (в~работе)
     \end{itemize}
 
     \vspace{4mm}
@@ -405,27 +405,9 @@
 
 \appendix
 
-\begin{frame}{Дополнительный слайд: рефакторинг оценивания}
-    \centering
-    \includegraphics[width=0.72\textwidth]{../figures/mstep-blocks.pdf}
+% В порядке доклада: оценивание, инициализация, выбор структуры. Внутри темы сначала устройство, потом детали
 
-    {\footnotesize Порядок обновления параметров на M-шаге для смеси двух нормальных компонент\\
-        $Q$~--- целевая функция EM, $L$~--- правдоподобие выборки}
-
-    \vspace{2mm}
-    {\small
-        \begin{tabular}{@{}ll@{}}
-            \toprule
-            \textbf{Было}                         & \textbf{Стало}                               \\
-            \midrule
-            ECM совпадал с EM                     & Группы параметров обновляются по очереди     \\
-            Правдоподобие в ECME могло убывать    & Каждый блок использует результаты предыдущих \\
-            История хранила только последнюю смесь & Смесь неизменяема, в истории все итерации    \\
-            \bottomrule
-        \end{tabular}}
-\end{frame}
-
-\begin{frame}{Дополнительный слайд: ход оценивания}
+\begin{frame}{Оценивание: ход итераций}
     \centering
     \includegraphics[width=\textwidth, height=0.7\textheight, keepaspectratio]{../figures/pipeline-iteration.pdf}
 
@@ -433,62 +415,83 @@
     {\footnotesize Серым выделен шаг, который различается у~EM, ECM и~ECME}
 \end{frame}
 
-\begin{frame}{Дополнительный слайд: классы модуля \texttt{initializers}}
+\begin{frame}{Оценивание: чем различаются EM, ECM и~ECME}
+    \centering
+    \includegraphics[width=0.78\textwidth]{../figures/mstep-blocks.pdf}
+
+    \vspace{1mm}
+    {\footnotesize Обновление параметров на M-шаге для двух нормальных компонент\\
+        $Q$~--- целевая функция EM, $L$~--- правдоподобие выборки}
+
+    \vspace{3mm}
+    {\small
+        \begin{tabular}{@{}ll@{}}
+            \toprule
+            \textbf{Было}                      & \textbf{Стало}                               \\
+            \midrule
+            ECM совпадал с EM                  & Группы параметров обновляются по очереди     \\
+            Правдоподобие в ECME могло убывать & Каждый блок использует результаты предыдущих \\
+            \bottomrule
+        \end{tabular}}
+\end{frame}
+
+\begin{frame}{Инициализация: классы модуля}
     \centering
     \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/initializers-classes.pdf}
 \end{frame}
 
-\begin{frame}{Дополнительный слайд: классы инициализации по кластерам}
+\begin{frame}{Инициализация: зачем уточнять все приближения}
     \centering
-    \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/initializers-cluster.pdf}
-\end{frame}
+    % График: figures/talk_plots.py
+    \includegraphics{../figures/talk-multistart.pdf}
 
-\begin{frame}{Дополнительный слайд: зачем уточнять все приближения}
-    Смесь шести нормальных компонент, 900~наблюдений, разбиение по случайным центрам
+    \vspace{1mm}
+    {\footnotesize Белый кружок~--- до~уточнения, чёрный~--- после 20~итераций EM\\
+        Шесть нормальных компонент, 900~наблюдений, разбиение по~случайным центрам}
 
-    \vspace{2mm}
-    \centering
-    \includegraphics[width=0.85\textwidth]{../figures/initializers-runs.pdf}
-
+    \vspace{3mm}
     \begin{itemize}
         \item До уточнения лучшим был шестой запуск, после него~--- восьмой
     \end{itemize}
 \end{frame}
 
-\begin{frame}{Дополнительный слайд: классы модуля \texttt{structure\_selection}}
+\begin{frame}{Выбор структуры: классы модуля}
     \centering
     \includegraphics[width=\textwidth, height=0.82\textheight, keepaspectratio]{../figures/structure-classes.pdf}
 \end{frame}
 
-\begin{frame}{Дополнительный слайд: информационные критерии}
+\begin{frame}{Выбор структуры: информационные критерии}
     \centering
-    {\small
-        \begin{tabular}{@{}ll@{}}
-            \toprule
-            \textbf{Критерий} & \textbf{Формула (чем меньше значение, тем лучше)}                               \\
-            \midrule
-            AIC               & $-2\ell + 2d$                                                      \\
-            BIC               & $-2\ell + d \ln n$                                                 \\
-            CAIC              & $-2\ell + d\,(\ln n + 1)$                                          \\
-            ICL               & $\mathrm{BIC}$ и штраф за~неопределённую принадлежность наблюдений \\
-            \bottomrule
-        \end{tabular}
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}lll@{}}
+        \toprule
+        \textbf{Критерий} & \textbf{Точность} & \textbf{Штраф}                              \\
+        \midrule
+        AIC               & $-2\ln L$         & $2d$                                        \\
+        BIC               & $-2\ln L$         & $d \ln n$                                   \\
+        CAIC              & $-2\ln L$         & $d\,(\ln n + 1)$                            \\
+        ICL               & $-2\ln L$         & $d \ln n$ и~штраф за~перекрытие компонент   \\
+        \bottomrule
+    \end{tabular}
 
-        \vspace{1mm}
-        \footnotesize $\ell$~--- логарифм правдоподобия, $d$~--- число свободных параметров, $n$~--- объём выборки}
+    \vspace{4mm}
+    {\footnotesize $L$~--- правдоподобие, $d$~--- число свободных параметров, $n$~--- объём выборки\\
+        Значение критерия~--- сумма точности и~штрафа, чем оно меньше, тем лучше}
 \end{frame}
 
-\begin{frame}{Дополнительный слайд: число компонент по пикам ядерной оценки}
-    Число компонент оценивается числом локальных максимумов ядерной оценки плотности
-
-    \vspace{2mm}
+\begin{frame}{Выбор структуры: число компонент по пикам}
     \centering
-    \includegraphics[width=0.82\textwidth]{../figures/structure-kde.pdf}
+    % График: figures/talk_structure_plots.py
+    \includegraphics{../figures/talk-peaks.pdf}
 
+    \vspace{1mm}
+    {\footnotesize Ядерная оценка плотности для выборки из~трёх компонент при двух правилах выбора ширины окна}
+
+    \vspace{3mm}
     \begin{itemize}
-        \item Оценивание смесей не требуется
-        \item Результат зависит от ширины окна: для трёх компонент правило Сильвермана даёт четыре пика, а~правило Шизера--Джонса~--- девять
-        \item Метод подходит для предварительного этапа, но~не~заменяет перебор по~критерию
+        \item Перебор сокращается: для пяти семейств и~трёх компонент 35~структур вместо~251
+        \item Число пиков может не~совпасть с~числом компонент
+        \item По~умолчанию выполняется полный перебор
     \end{itemize}
 \end{frame}
 
