@@ -1,0 +1,111 @@
+% !TEX TS-program = xelatex
+% !TeX spellcheck = ru_RU
+% Шаблон: https://github.com/spbu-se/practice-templates/tree/main/brief-report
+% (c) Кафедра системного программирования, 2025, лицензия CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+
+\documentclass[a4paper]{article}
+
+\usepackage[a4paper, top=8mm, bottom=8mm, left=8mm, right=8mm]{geometry}
+
+\usepackage{polyglossia}
+\setdefaultlanguage[babelshorthands=true]{russian}
+\setotherlanguage{english}
+
+\usepackage{fontspec}
+\setmainfont{FreeSerif}
+\newfontfamily{\russianfonttt}[Scale=0.7]{DejaVuSansMono.ttf}
+
+\usepackage[tiny, compact]{titlesec}
+
+\usepackage{titling}
+\setlength{\droptitle}{-1cm}
+\pretitle{\begin{center}\begin{bfseries}\Large}
+\posttitle{\par\end{bfseries}\end{center}}
+\preauthor{\begin{center}\normalsize}
+\postauthor{\par\end{center}\vspace{-1.8cm}}
+
+\usepackage{hyperref}
+\usepackage{bookmark}
+\usepackage{csquotes}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\setlist{nosep, itemsep=2pt, topsep=3pt}
+
+\title{Разработка библиотеки pysatl-mpest для оценки смесей вероятностных распределений}
+
+\author{Тотьмянин Данил Денисович}
+
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{flushright}
+    Группа: \emph{23.Б10-мм}
+
+    Кафедра: \emph{системного программирования}
+
+    Научный руководитель: \emph{Гориховский В. И.}
+
+    Номер семестра практики: \emph{7}
+\end{flushright}
+
+\section{Постановка задачи}
+
+Смесь распределений описывает выборку из нескольких групп, когда неизвестно, какой группе принадлежит каждое наблюдение. Параметры таких смесей оценивает библиотека \texttt{pysatl-mpest} проекта PySATL. \textbf{Целью работы является} развитие этой библиотеки для оценки параметров и выбора структуры (числа компонент и их семейств) конечных смесей одномерных непрерывных распределений, а также публикация её релиза.
+
+Библиотека нужна исследователям и инженерам, которые анализируют неоднородные данные: страховые убытки, время до отказа, скорость ветра. В~работе заинтересована команда PySATL.
+
+\section{Описание предлагаемого решения}
+
+Среди 27 рассмотренных инструментов ни один сторонний не объединяет оценивание смесей из разных семейств, автоматическую инициализацию и выбор структуры. В~\texttt{pysatl-mpest} эти возможности реализованы так:
+
+\begin{itemize}
+    \item \textbf{Оценивание.} Распределения берутся из общего ядра проекта \texttt{pysatl-core}. Алгоритмы EM, ECM и ECME работают на одном конвейере, ошибки исходной версии в ECM и ECME исправлены.
+    \item \textbf{Инициализация.} Выборка делится на кластеры, и каждому подбирается подходящее семейство. Можно построить несколько приближений, уточнить каждое и выбрать лучшее (мультистарт).
+    \item \textbf{Выбор структуры.} Перебираются наборы семейств, лучший выбирается по информационному критерию, например BIC.
+\end{itemize}
+
+Инициализацию по кластерам и предварительный подбор структуры раньше выполнили другие участники проекта, в этой работе обе задачи решены заново. Использованы Python, NumPy, SciPy, \texttt{pysatl-core}, pytest и GitHub Actions.
+
+\section{Проверка решения}
+
+Выбор структуры проверен на синтетической выборке, для которой правильный ответ известен: 700 наблюдений из двух нормальных и одной экспоненциальной компоненты. Библиотека получила только выборку и список из двух семейств, перебрала 20 структур, содержащих до пяти компонент, и по критерию BIC выбрала верную. Оценённые параметры близки к заданным:
+
+\begin{center}
+    \begin{tabular}{lcccc}
+        \toprule
+                         & \multicolumn{2}{c}{Вес} & \multicolumn{2}{c}{Параметры}\\
+        \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+        Компонента       & задан & оценка & заданы & оценка\\
+        \midrule
+        Нормальная       & 0,29 & 0,28 & $\mu=-8$, $\sigma=1$ & $\mu=-8{,}04$, $\sigma=0{,}86$\\
+        Нормальная       & 0,29 & 0,29 & $\mu=-3$, $\sigma=0{,}7$ & $\mu=-3{,}00$, $\sigma=0{,}72$\\
+        Экспоненциальная & 0,43 & 0,43 & $\lambda=0{,}5$ & $\lambda=0{,}46$\\
+        \bottomrule
+    \end{tabular}
+\end{center}
+
+Одна выборка показывает, что решение работает, но не позволяет судить о точности. Эксперименты на сериях выборок и сравнение с другими инструментами запланированы на весенний семестр.
+
+Код проверяется автоматически при каждом изменении: 1965 тестов, покрытие 99,9\,\%.
+
+\section{Заключение}
+
+В ходе выполнения работы получены следующие результаты:
+
+\begin{itemize}
+    \item спроектирована архитектура библиотеки;
+    \item выполнен переход на ядро \texttt{pysatl-core}, переработано оценивание\footnote{Пуллреквест: \url{https://github.com/PySATL/pysatl-mpest/pull/41} (дата обращения: 20.12.2026).};
+    \item реализованы инициализация по кластерам и мультистарт\footnote{Пуллреквест: \url{https://github.com/PySATL/pysatl-mpest/pull/135} (дата обращения: 20.12.2026).};
+    \item реализован выбор структуры смеси\footnote{Пуллреквесты: \url{https://github.com/PySATL/pysatl-mpest/pull/201}, \url{https://github.com/PySATL/pysatl-mpest/pull/202} (дата обращения: 20.12.2026).}.
+\end{itemize}
+
+Репозиторий: \url{https://github.com/PySATL/pysatl-mpest}
+
+Техническая документация: \url{https://pysatl.github.io/pysatl-mpest/}
+
+Архитектура и инициализация влиты в основную ветку, выбор структуры пока находится в отдельной. Весной запланированы экспериментальное исследование, публикация релиза и апробация у внешних пользователей.
+
+\end{document}
