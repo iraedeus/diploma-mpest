@@ -13,6 +13,7 @@
 *.pyg
 /vkr.pdf
 /talk.pdf
+/talk-seminar.pdf
 *.dvi
 *.fls
 /.aspell*
@@ -26,6 +27,8 @@ _minted-*
 build/
 rework-pysatl-mpest/
 .agents/
+.claude/
+skills-lock.json
 __pycache__/
 
 # Internal working plan

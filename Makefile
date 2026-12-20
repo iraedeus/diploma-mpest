@@ -1,11 +1,12 @@
 VKR ?= vkr
 TALK ?= talk
+SEMINAR ?= talk-seminar
 ENGINE ?= xelatex # Only `xelatex` or `lualatex` are allowed here
 
 .PHONY: all clean dist-clean format depext depext-deb aspell
 .SUFFIXES: .pdf .tex
 
-all: $(VKR).pdf $(TALK).pdf
+all: $(VKR).pdf $(TALK).pdf $(SEMINAR).pdf
 
 TEX_SOURCES := $(wildcard src/*.tex src/*.cls src/*.sty src/*.bst src/*.bib)
 
@@ -15,13 +16,16 @@ $(VKR).pdf: src/$(VKR).tex $(TEX_SOURCES)
 $(TALK).pdf: src/$(TALK).tex $(TEX_SOURCES)
 	latexmk -cd -$(ENGINE) -synctex=1 -interaction=nonstopmode -file-line-error -shell-escape -outdir=.. $<
 
+$(SEMINAR).pdf: seminar/$(SEMINAR).tex $(TEX_SOURCES) $(wildcard seminar/figures/*.pdf)
+	latexmk -cd -$(ENGINE) -synctex=1 -interaction=nonstopmode -file-line-error -shell-escape -outdir=.. $<
+
 clean:
-	latexmk -cd -c -outdir=.. src/$(VKR).tex src/$(TALK).tex
-	@$(RM) $(VKR).pdf $(TALK).pdf *.nav *.snm *.vrb *.synctex.gz _
+	latexmk -cd -c -outdir=.. src/$(VKR).tex src/$(TALK).tex seminar/$(SEMINAR).tex
+	@$(RM) $(VKR).pdf $(TALK).pdf $(SEMINAR).pdf *.nav *.snm *.vrb *.synctex.gz _
 	@$(RM) -r _minted-*
 
 dist-clean:
-	latexmk -cd -C -outdir=.. src/$(VKR).tex src/$(TALK).tex
+	latexmk -cd -C -outdir=.. src/$(VKR).tex src/$(TALK).tex seminar/$(SEMINAR).tex
 
 # https://stackoverflow.com/a/12959694
 # Make does not offer a recursive wildcard function, so here's one:
